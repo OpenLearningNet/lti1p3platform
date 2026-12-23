@@ -362,6 +362,11 @@ class LTI1P3PlatformConfAbstract(ABC):
         except Exception as exc:
             raise InvalidJwtToken("Invalid JWT format, can't be decoded") from exc
 
+        if not isinstance(self._jwt["header"], dict) or not isinstance(
+            self._jwt["body"], dict
+        ):
+            raise InvalidJwtToken("Invalid JWT format, header and body must be objects")
+
     def get_tool_public_key(self) -> bytes:
         tool_key_set = self.get_tool_key_set()
 
@@ -374,7 +379,13 @@ class LTI1P3PlatformConfAbstract(ABC):
         if not alg:
             raise InvalidJwtToken("JWT ALG not found")
 
-        for key in tool_key_set["keys"]:
+        keys = tool_key_set.get("keys") if isinstance(tool_key_set, dict) else None
+        if not isinstance(keys, list):
+            raise InvalidJwtToken("Invalid tool key set")
+
+        for key in keys:
+            if not isinstance(key, dict):
+                continue
             key_kid = key.get("kid")
             key_alg = key.get("alg", "RS256")
             if key_kid and key_kid == kid and key_alg == alg:
