@@ -16,9 +16,10 @@ def _b64url(data):
     return base64.urlsafe_b64encode(json.dumps(data).encode()).decode().rstrip("=")
 
 
-def test_get_access_token_array_header_is_invalid_client():
+@pytest.mark.parametrize("header", [["RS256"], None])
+def test_get_access_token_non_object_header_is_invalid_client(header):
     platform = PlatformConf()
-    assertion = f"{_b64url(['RS256'])}.{_b64url({'iss': 'x'})}.c2ln"
+    assertion = f"{_b64url(header)}.{_b64url({'iss': 'x'})}.c2ln"
     with pytest.raises(InvalidClientAssertion) as exc_info:
         platform.get_access_token(_token_request(assertion))
     assert isinstance(exc_info.value.__cause__, InvalidJwtToken)
@@ -51,3 +52,12 @@ def test_get_access_token_malformed_matching_key_is_invalid_client(bad_key):
         with pytest.raises(InvalidClientAssertion) as exc_info:
             platform.get_access_token(_token_request(_make_valid_assertion()))
     assert isinstance(exc_info.value.__cause__, InvalidJwtToken)
+
+
+@pytest.mark.parametrize("claim", ["iat", "exp"])
+def test_get_access_token_overflowing_timestamp_is_invalid_client(claim):
+    platform = PlatformConf()
+    assertion = _make_valid_assertion(extra={claim: float("inf")})
+    with pytest.raises(InvalidClientAssertion) as exc_info:
+        platform.get_access_token(_token_request(assertion))
+    assert isinstance(exc_info.value.__cause__, OverflowError)

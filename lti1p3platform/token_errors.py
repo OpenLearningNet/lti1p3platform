@@ -45,15 +45,18 @@ def get_access_token_error_response(
         description: Optional text to use instead of the default description
 
     Returns:
-        Response: JSON body with `error` and `error_description`, status 401
-        for `invalid_client`, 400 for other §5.2 codes and 500 for anything
-        else (reported as `server_error`), and `no-store` cache headers.
+        Response: JSON body with `error` and `error_description`, status 400
+        for every §5.2 code and 500 for anything else (reported as
+        `server_error`), and `no-store` cache headers.
+
+    `invalid_client` uses 400, not 401: LTI tools authenticate with a JWT in
+    the request body, so RFC 6749 §5.2 allows 400, and a 401 would need a
+    `WWW-Authenticate` challenge (RFC 9110 §15.5.2) that has no standard
+    scheme for client assertions.
     """
     code = get_error_code(error)
 
-    if code == error_codes.INVALID_CLIENT:
-        status = 401
-    elif code in TOKEN_ENDPOINT_ERROR_DESCRIPTIONS:
+    if code in TOKEN_ENDPOINT_ERROR_DESCRIPTIONS:
         status = 400
     else:
         code = error_codes.SERVER_ERROR

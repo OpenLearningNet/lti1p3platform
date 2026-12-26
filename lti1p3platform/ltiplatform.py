@@ -747,6 +747,7 @@ class LTI1P3PlatformConfAbstract(ABC):
             jwt.PyJWTError,
             ValueError,
             TypeError,
+            OverflowError,
         ) as exc:
             raise InvalidClientAssertion("Invalid client_assertion") from exc
 

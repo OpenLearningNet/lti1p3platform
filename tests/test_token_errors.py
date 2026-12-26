@@ -17,7 +17,7 @@ from lti1p3platform.token_errors import get_access_token_error_response
     [
         (MissingRequiredClaim("scope missing"), "invalid_request", 400),
         (UnsupportedGrantType(), "unsupported_grant_type", 400),
-        (InvalidClientAssertion("Invalid client_assertion"), "invalid_client", 401),
+        (InvalidClientAssertion("Invalid client_assertion"), "invalid_client", 400),
         ("invalid_scope", "invalid_scope", 400),
         (PlatformNotReadyException("no key"), "server_error", 500),
         (InvalidJwtToken("bad"), "server_error", 500),

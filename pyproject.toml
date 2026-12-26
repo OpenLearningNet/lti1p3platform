@@ -41,7 +41,11 @@ pytest = "^7.2.2"
 pylint = "^3.3.0"
 types-PyJWT = "^1.7.1"
 types-requests = "^2.28.11"
-Django = "^3.1"
+# Django 3.2 (the engine's version) can't import on Python 3.13, which removed cgi.
+Django = [
+    {version = "^3.2", python = "<3.13"},
+    {version = "^5.1", python = ">=3.13"},
+]
 fastapi = "^0.95.0"
 Jinja2 = "^3.1.2"
 django-stubs = "^1.16.0"
