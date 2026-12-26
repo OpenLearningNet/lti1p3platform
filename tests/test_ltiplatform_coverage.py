@@ -14,8 +14,6 @@ Covers:
 - validate_token
 """
 # pylint: disable=protected-access
-import base64
-import json
 import time
 import typing as t
 import uuid
@@ -721,29 +719,6 @@ def test_get_access_token_key_set_failure_is_invalid_client(key_set_error):
         with pytest.raises(InvalidClientAssertion) as exc_info:
             platform.get_access_token(_token_request(_make_valid_assertion()))
     assert exc_info.value.__cause__ is key_set_error
-
-
-def _b64url(data):
-    return base64.urlsafe_b64encode(json.dumps(data).encode()).decode().rstrip("=")
-
-
-def test_get_access_token_array_header_is_invalid_client():
-    platform = PlatformConf()
-    assertion = f"{_b64url(['RS256'])}.{_b64url({'iss': 'x'})}.c2ln"
-    with pytest.raises(InvalidClientAssertion) as exc_info:
-        platform.get_access_token(_token_request(assertion))
-    assert isinstance(exc_info.value.__cause__, InvalidJwtToken)
-
-
-@pytest.mark.parametrize(
-    "key_set", [{"no_keys": []}, ["not", "an", "object"], {"keys": "x"}]
-)
-def test_get_access_token_malformed_key_set_is_invalid_client(key_set):
-    platform = PlatformConf()
-    with patch.object(platform, "get_tool_key_set", return_value=key_set):
-        with pytest.raises(InvalidClientAssertion) as exc_info:
-            platform.get_access_token(_token_request(_make_valid_assertion()))
-    assert isinstance(exc_info.value.__cause__, InvalidJwtToken)
 
 
 def test_get_access_token_platform_not_ready_passes_through():

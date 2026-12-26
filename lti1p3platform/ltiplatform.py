@@ -11,6 +11,7 @@ from typing_extensions import TypedDict
 import requests
 
 import jwt
+from jwcrypto.common import JWException  # type: ignore
 from jwcrypto.jwk import JWK  # type: ignore
 
 from . import exceptions
@@ -393,7 +394,7 @@ class LTI1P3PlatformConfAbstract(ABC):
                     key_json = json.dumps(key)
                     jwk_obj = JWK.from_json(key_json)
                     return jwk_obj.export_to_pem()  # type: ignore
-                except (ValueError, TypeError) as error:
+                except (ValueError, TypeError, JWException) as error:
                     raise InvalidJwtToken(
                         "Unable to parse JWT key from tool key set"
                     ) from error
