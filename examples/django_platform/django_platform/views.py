@@ -1,4 +1,5 @@
 # pylint: disable=arguments-differ
+import logging
 import os
 import json
 import typing as t
@@ -9,13 +10,24 @@ from django.http import JsonResponse
 from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 
+from lti1p3platform import error_codes
+from lti1p3platform.exceptions import (
+    InvalidClientAssertion,
+    MissingRequiredClaim,
+    PlatformNotReadyException,
+    UnsupportedGrantType,
+)
 from lti1p3platform.framework.django.message_launch import DjangoLTI1P3MessageLaunch
 from lti1p3platform.framework.django.oidc_login import DjangoAPIOIDCLogin
 from lti1p3platform.framework.django.request import DjangoRequest
+from lti1p3platform.framework.django.response import wrap_access_token_error_resp
 from lti1p3platform.ltiplatform import LTI1P3PlatformConfAbstract
 from lti1p3platform.registration import Registration
+from lti1p3platform.token_errors import get_access_token_error_response
 
 from .helpers import get_url
+
+logger = logging.getLogger(__name__)
 
 USER_ID = "user_id"
 CONTEXT_ID = "context_id"
@@ -178,10 +190,22 @@ def authorization(request):
 
 @csrf_exempt
 def access_token(request):
-    platform = get_registered_platform()
-    token_data = request.POST.dict()
-
-    return JsonResponse(platform.get_access_token(token_data))
+    try:
+        platform = get_registered_platform()
+        return JsonResponse(platform.get_access_token(request.POST.dict()))
+    except (
+        MissingRequiredClaim,
+        UnsupportedGrantType,
+        InvalidClientAssertion,
+        PlatformNotReadyException,
+    ) as error:
+        return wrap_access_token_error_resp(get_access_token_error_response(error))
+    except Exception:  # pylint: disable=broad-exception-caught
+        # Anything else is a server fault: log it, and keep its details out of the response.
+        logger.exception("Access token request failed")
+        return wrap_access_token_error_resp(
+            get_access_token_error_response(error_codes.SERVER_ERROR)
+        )
 
 
 # pylint: disable=unused-argument
